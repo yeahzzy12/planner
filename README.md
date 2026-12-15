@@ -20,7 +20,7 @@
 ## 처음 설정
 
 1. [supabase.com](https://supabase.com) 에서 새 프로젝트를 만든다.
-2. 대시보드 **SQL Editor** 에서 `supabase/migrations` 의 SQL 파일을 **번호 순서대로** 실행한다 (`0001_init.sql` → `0002_repeat_rules.sql` → `0003_grants.sql` → `0004_notifications.sql`). 요청이 모두 403 이면 `0003_grants.sql` 을 안 돌린 것이다.
+2. 대시보드 **SQL Editor** 에서 `supabase/migrations` 의 SQL 파일을 **번호 순서대로** 실행한다 (`0001_init.sql` → `0002_repeat_rules.sql` → `0003_grants.sql` → `0004_notifications.sql` → `0005_service_role_grants.sql`). 요청이 모두 403 이면 `0003_grants.sql` 을 안 돌린 것이다.
 3. `.env.example` 을 복사해 `.env` 를 만들고 두 값을 넣는다.
    - **Project URL** (`https://xxxx.supabase.co` 까지만): 프로젝트 화면 상단 **Connect** 버튼, 또는 **Project Settings → Data API**
    - **Publishable key** (`sb_publishable_…`): **Project Settings → API Keys**

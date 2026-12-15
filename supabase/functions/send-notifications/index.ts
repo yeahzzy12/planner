@@ -4,7 +4,7 @@
 // 2) 아침 요약: 설정한 시각에 오늘 일정 수와 밀린 할일 수
 //
 // 필요한 비밀값 (supabase secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, CRON_SECRET
-// SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase 가 자동으로 넣어준다.
+// SUPABASE_URL, SUPABASE_SECRET_KEYS(또는 SUPABASE_SERVICE_ROLE_KEY) 는 Supabase 가 자동으로 넣어준다.
 
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
@@ -78,6 +78,21 @@ function localNow(timezone: string, now: Date): { today: string; minutes: number
   return { today: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) }
 }
 
+/** DB 관리자 키: 새 방식(SUPABASE_SECRET_KEYS, sb_secret_…)을 먼저, 없으면 예전 service_role 키 */
+function adminKey(): string {
+  const raw = Deno.env.get('SUPABASE_SECRET_KEYS')
+  if (raw) {
+    try {
+      const keys = JSON.parse(raw) as Record<string, string>
+      const key = keys.default ?? Object.values(keys)[0]
+      if (key) return key
+    } catch {
+      // 형식이 다르면 예전 키로
+    }
+  }
+  return env('SUPABASE_SERVICE_ROLE_KEY')
+}
+
 const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
 
 function check<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -86,12 +101,22 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 }
 
 Deno.serve(async (req) => {
+  try {
+    return await handle(req)
+  } catch (e) {
+    // 비밀값은 담지 않는다 — 어떤 단계에서 실패했는지만
+    console.error('알림 함수 실패', (e as Error).message)
+    return Response.json({ error: (e as Error).message }, { status: 500 })
+  }
+})
+
+async function handle(req: Request): Promise<Response> {
   if (req.headers.get('x-cron-secret') !== env('CRON_SECRET')) {
     return new Response('forbidden', { status: 403 })
   }
 
   webpush.setVapidDetails(env('VAPID_SUBJECT'), env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'))
-  const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
+  const db = createClient(env('SUPABASE_URL'), adminKey(), {
     auth: { persistSession: false },
   })
 
@@ -199,4 +224,4 @@ Deno.serve(async (req) => {
   await db.from('notification_log').delete().lt('sent_at', new Date(now.getTime() - 3 * 86400_000).toISOString())
 
   return Response.json({ users: userIds.length, sent })
-})
+}
