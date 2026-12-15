@@ -16,6 +16,32 @@ import { matchesTagFilter } from '../lib/tagFilter'
 import { NO_TAG_COLOR } from '../lib/types'
 import { useMediaQuery } from '../lib/useMediaQuery'
 
+type Source = PlanItem['source']
+const SOURCES: { id: Source; label: string }[] = [
+  { id: 'todo', label: '할일' },
+  { id: 'habit', label: '습관' },
+  { id: 'goal', label: '목표' },
+]
+
+/** 달력 보기 설정 — 다음에 열어도 유지 */
+interface ViewPrefs {
+  sources: Source[] // 비어 있으면 전체
+  showDone: boolean
+}
+const PREFS_KEY = 'planner.calendarView'
+
+function loadPrefs(): ViewPrefs {
+  try {
+    const v = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<ViewPrefs>
+    return {
+      sources: Array.isArray(v.sources) ? v.sources.filter((x) => SOURCES.some((o) => o.id === x)) : [],
+      showDone: v.showDone !== false,
+    }
+  } catch {
+    return { sources: [], showDone: true }
+  }
+}
+
 export default function CalendarPage() {
   const todosApi = useTodos()
   const routinesApi = useRoutines()
@@ -24,14 +50,26 @@ export default function CalendarPage() {
   const { tagById, filter, setFilter } = useTags()
   const [dayOpen, setDayOpen] = useState<string | null>(null)
   const isWide = useMediaQuery('(min-width: 768px)')
+  const [prefs, setPrefsState] = useState<ViewPrefs>(loadPrefs)
+  const setPrefs = (patch: Partial<ViewPrefs>) =>
+    setPrefsState((p) => {
+      const next = { ...p, ...patch }
+      localStorage.setItem(PREFS_KEY, JSON.stringify(next))
+      return next
+    })
+  const toggleSource = (id: Source) =>
+    setPrefs({ sources: prefs.sources.includes(id) ? prefs.sources.filter((x) => x !== id) : [...prefs.sources, id] })
 
   const today = todayISO()
   const items = useMemo(() => {
     if (!range) return []
-    return collectItems(todosApi.todos, routinesApi.series, range.from, range.to, today).filter((i) =>
-      matchesTagFilter(i.tagIds, filter),
+    return collectItems(todosApi.todos, routinesApi.series, range.from, range.to, today).filter(
+      (i) =>
+        matchesTagFilter(i.tagIds, filter) &&
+        (prefs.sources.length === 0 || prefs.sources.includes(i.source)) &&
+        (prefs.showDone || !i.done),
     )
-  }, [todosApi.todos, routinesApi.series, range, today, filter])
+  }, [todosApi.todos, routinesApi.series, range, today, filter, prefs])
 
   const events = useMemo<EventInput[]>(
     () =>
@@ -64,9 +102,37 @@ export default function CalendarPage() {
     <div className="page page-calendar">
       <header className="page-header">
         <h1>달력</h1>
-        <button className="btn btn-primary" onClick={() => editors.newTodo(today)}>+ 할일</button>
+        <div className="page-header-actions">
+          <label className="switch-label cal-done-toggle">
+            <input type="checkbox" className="switch" checked={prefs.showDone} onChange={(e) => setPrefs({ showDone: e.target.checked })} />
+            완료 표시
+          </label>
+          <button className="btn btn-primary" onClick={() => editors.newTodo(today)}>+ 할일</button>
+        </div>
       </header>
 
+      <div className="filter-bar" role="group" aria-label="종류 필터">
+        <button
+          type="button"
+          className={`filter-chip${prefs.sources.length === 0 ? ' on' : ''}`}
+          aria-pressed={prefs.sources.length === 0}
+          onClick={() => setPrefs({ sources: [] })}
+        >
+          전체
+        </button>
+        {SOURCES.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={`filter-chip${prefs.sources.includes(o.id) ? ' on' : ''}`}
+            aria-pressed={prefs.sources.includes(o.id)}
+            onClick={() => toggleSource(o.id)}
+          >
+            <span className={`source-dot src-${o.id}`} />
+            {o.label}
+          </button>
+        ))}
+      </div>
       <TagFilter value={filter} onChange={setFilter} />
       {(loadError || editors.error) && <p className="form-error">{loadError ? `일정을 불러오지 못했어요: ${loadError}` : editors.error}</p>}
 

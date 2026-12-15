@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import ErrorBoundary from './ErrorBoundary'
+import Dialog from './Dialog'
 import { disablePush } from '../lib/push'
 import { useAuth } from '../auth/authContext'
 import Icon, { type IconName } from './Icon'
@@ -22,7 +23,10 @@ const subNav: { to: string; label: string; icon: IconName }[] = [
 export default function Layout() {
   const { user, signOut } = useAuth()
   // 로그아웃하면 이 기기의 알림도 끈다 (다른 사람이 같은 기기로 로그인할 수 있으니)
+  const [confirmLogout, setConfirmLogout] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const logout = async () => {
+    setLoggingOut(true)
     await disablePush().catch(() => {})
     await signOut()
   }
@@ -63,7 +67,7 @@ export default function Layout() {
         </nav>
         <div className="side-footer">
           <div className="user-email" title={user?.email}>{user?.email}</div>
-          <button className="side-link" onClick={logout}>
+          <button className="side-link" onClick={() => setConfirmLogout(true)}>
             <Icon name="logout" /> 로그아웃
           </button>
         </div>
@@ -83,7 +87,7 @@ export default function Layout() {
                 <div className="menu-email">{user?.email}</div>
                 <NavLink to="/tags" className="menu-item" role="menuitem" onClick={() => setMenuOpen(false)}><Icon name="tag" size={18} /> 태그 관리</NavLink>
                 <NavLink to="/notifications" className="menu-item" role="menuitem" onClick={() => setMenuOpen(false)}><Icon name="bell" size={18} /> 알림</NavLink>
-                <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); logout() }}><Icon name="logout" size={18} /> 로그아웃</button>
+                <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setConfirmLogout(true) }}><Icon name="logout" size={18} /> 로그아웃</button>
               </div>
             )}
           </div>
@@ -107,6 +111,20 @@ export default function Layout() {
           </NavLink>
         ))}
       </nav>
+
+      {confirmLogout && (
+        <Dialog title="로그아웃" onClose={() => !loggingOut && setConfirmLogout(false)}>
+          <p>로그아웃 하시겠습니까?</p>
+          <p className="hint" style={{ marginTop: 6 }}>이 기기의 알림도 함께 꺼져요.</p>
+          <div className="dialog-actions">
+            <span className="spacer" />
+            <button type="button" className="btn" onClick={() => setConfirmLogout(false)} disabled={loggingOut}>취소</button>
+            <button type="button" className="btn btn-primary" onClick={logout} disabled={loggingOut} autoFocus>
+              {loggingOut ? '로그아웃 중…' : '로그아웃'}
+            </button>
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }

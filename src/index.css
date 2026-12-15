@@ -582,3 +582,9 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 }
 .notif-sub select:focus, .notif-sub input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .notif-card .link { align-self: flex-start; }
+
+/* 달력 보기 설정: 종류 필터 + 완료 표시 */
+.page-header-actions { display: flex; align-items: center; gap: 14px; }
+.cal-done-toggle { flex: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.source-dot { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.source-dot.src-todo, .source-dot.src-habit, .source-dot.src-goal { background: currentColor; }
