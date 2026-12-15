@@ -1,5 +1,5 @@
 -- 알림 예약 작업: 1분마다 send-notifications 함수를 부른다.
--- <PROJECT_REF> 와 <CRON_SECRET> 을 바꿔서 SQL Editor 에서 실행한다.
+-- 아래 url 의 PROJECT_REF 자리와 x-cron-secret 값을 채워서 SQL Editor 에서 실행한다.
 -- (supabase/setup/notifications_cron.local.sql 에 값을 채운 파일이 있으면 그걸 쓰면 된다 — git 에는 안 올라감)
 -- 다시 실행해도 같은 이름의 작업을 덮어쓴다.
 
