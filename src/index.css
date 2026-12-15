@@ -563,3 +563,22 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 @media (display-mode: standalone) {
   html, body { overscroll-behavior-y: none; }
 }
+
+/* =========================================================
+   알림 설정
+   ========================================================= */
+.notif-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.notif-device { display: flex; align-items: center; gap: 12px; }
+.notif-device > div { flex: 1; min-width: 0; }
+.notif-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--text-3); flex: none; }
+.notif-icon.on { background: var(--accent-soft); color: var(--accent); }
+.notif-title { font-weight: 700; }
+.notif-guide { font-size: 14px; line-height: 1.6; color: var(--text-2); background: var(--surface-2); border-radius: 10px; padding: 12px; }
+.notif-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.notif-sub { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-2); }
+.notif-sub select, .notif-sub input {
+  height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font: inherit; outline: none;
+}
+.notif-sub select:focus, .notif-sub input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.notif-card .link { align-self: flex-start; }

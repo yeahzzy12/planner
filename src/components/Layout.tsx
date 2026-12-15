@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import ErrorBoundary from './ErrorBoundary'
+import { disablePush } from '../lib/push'
 import { useAuth } from '../auth/authContext'
 import Icon, { type IconName } from './Icon'
 
@@ -15,10 +16,16 @@ const mainNav: { to: string; label: string; icon: IconName }[] = [
 const subNav: { to: string; label: string; icon: IconName }[] = [
   { to: '/search', label: '검색', icon: 'search' },
   { to: '/tags', label: '태그 관리', icon: 'tag' },
+  { to: '/notifications', label: '알림', icon: 'bell' },
 ]
 
 export default function Layout() {
   const { user, signOut } = useAuth()
+  // 로그아웃하면 이 기기의 알림도 끈다 (다른 사람이 같은 기기로 로그인할 수 있으니)
+  const logout = async () => {
+    await disablePush().catch(() => {})
+    await signOut()
+  }
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
@@ -56,7 +63,7 @@ export default function Layout() {
         </nav>
         <div className="side-footer">
           <div className="user-email" title={user?.email}>{user?.email}</div>
-          <button className="side-link" onClick={signOut}>
+          <button className="side-link" onClick={logout}>
             <Icon name="logout" /> 로그아웃
           </button>
         </div>
@@ -75,7 +82,8 @@ export default function Layout() {
               <div className="menu" role="menu">
                 <div className="menu-email">{user?.email}</div>
                 <NavLink to="/tags" className="menu-item" role="menuitem" onClick={() => setMenuOpen(false)}><Icon name="tag" size={18} /> 태그 관리</NavLink>
-                <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); signOut() }}><Icon name="logout" size={18} /> 로그아웃</button>
+                <NavLink to="/notifications" className="menu-item" role="menuitem" onClick={() => setMenuOpen(false)}><Icon name="bell" size={18} /> 알림</NavLink>
+                <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); logout() }}><Icon name="logout" size={18} /> 로그아웃</button>
               </div>
             )}
           </div>

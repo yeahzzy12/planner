@@ -13,13 +13,14 @@
 | 목표 | 총 횟수 진도(프로그레스바), 남은 일정·예상 완료일 자동 계산, +1 기록 |
 | 검색 | 제목 · 메모 검색 |
 | 태그 관리 | 이름 · 색상. 모든 화면에서 태그 필터 (화면을 옮겨도 유지) |
+| 알림 | 휴대폰 알림: 일정 시작 N분 전, 아침 요약 (메뉴 → 알림) |
 
 반복 일정의 날짜 하나를 고칠 때는 **이 일정만 / 이후 일정 모두**를 고를 수 있다.
 
 ## 처음 설정
 
 1. [supabase.com](https://supabase.com) 에서 새 프로젝트를 만든다.
-2. 대시보드 **SQL Editor** 에서 `supabase/migrations` 의 SQL 파일을 **번호 순서대로** 실행한다 (`0001_init.sql` → `0002_repeat_rules.sql` → `0003_grants.sql`). 요청이 모두 403 이면 `0003_grants.sql` 을 안 돌린 것이다.
+2. 대시보드 **SQL Editor** 에서 `supabase/migrations` 의 SQL 파일을 **번호 순서대로** 실행한다 (`0001_init.sql` → `0002_repeat_rules.sql` → `0003_grants.sql` → `0004_notifications.sql`). 요청이 모두 403 이면 `0003_grants.sql` 을 안 돌린 것이다.
 3. `.env.example` 을 복사해 `.env` 를 만들고 두 값을 넣는다.
    - **Project URL** (`https://xxxx.supabase.co` 까지만): 프로젝트 화면 상단 **Connect** 버튼, 또는 **Project Settings → Data API**
    - **Publishable key** (`sb_publishable_…`): **Project Settings → API Keys**
@@ -47,6 +48,37 @@ npm run dev
 
 새 버전을 배포하면 앱을 다시 열 때 자동으로 바뀐다. 데이터는 항상 Supabase 에서 받으므로 인터넷 연결이 필요하다.
 
+## 휴대폰 알림 설정 (한 번만)
+
+알림은 Supabase 서버 함수(`supabase/functions/send-notifications`)가 1분마다 확인해서 보낸다.
+
+| 파일 | 내용 | git |
+|------|------|-----|
+| `.env` 의 `VITE_VAPID_PUBLIC_KEY` | 알림 공개 키 (앱에 들어감) | ✗ |
+| `supabase/functions/.env` | 서버 비밀값: 알림 비공개 키, 예약 작업 비밀번호 | ✗ |
+| `supabase/setup/notifications_cron.local.sql` | 값이 채워진 예약 작업 SQL | ✗ |
+
+1. SQL Editor 에서 `0004_notifications.sql` 실행
+2. 터미널에서 Supabase 로그인 (브라우저가 열린다):
+   ```bash
+   npx supabase login
+   ```
+3. 서버 비밀값 넣기:
+   ```bash
+   npx supabase secrets set --env-file supabase/functions/.env --project-ref <PROJECT_REF>
+   ```
+4. 서버 함수 배포:
+   ```bash
+   npx supabase functions deploy send-notifications --no-verify-jwt --use-api --project-ref <PROJECT_REF>
+   ```
+5. SQL Editor 에서 `supabase/setup/notifications_cron.local.sql` 내용을 실행 (1분마다 함수 호출)
+6. Vercel **Settings → Environment Variables** 에 `VITE_VAPID_PUBLIC_KEY` 추가 후 **Redeploy**
+7. 휴대폰 앱(홈 화면에 추가한 것)에서 메뉴 → **알림** → **알림 받기**
+
+`<PROJECT_REF>` 는 Project URL `https://<PROJECT_REF>.supabase.co` 의 앞부분.
+키를 새로 만들려면 `npx web-push generate-vapid-keys` — 바꾸면 모든 기기에서 **알림 받기**를 다시 눌러야 한다.
+함수 실행 기록은 Supabase 대시보드 **Edge Functions → send-notifications → Logs**, 예약 작업은 **Integrations → Cron**.
+
 ## 명령
 
 | 명령 | 하는 일 |
@@ -63,6 +95,8 @@ npm run dev
 - `src/pages` — 화면별 페이지 (페이지별로 나눠 불러온다)
 - `src/components` — 레이아웃(데스크톱 사이드바 / 모바일 하단 탭), 다이얼로그, 공통 부품
 - `supabase/migrations` — DB 스키마와 권한(RLS: 각자 자기 데이터만)
+- `supabase/functions/_shared/plan` — 반복·목표 일정 계산. 앱(`src/lib` 에서 다시 내보냄)과 알림 서버 함수가 같이 쓴다
+- `supabase/functions/send-notifications` — 알림 보내는 서버 함수
 
 ## 주요 라이브러리
 

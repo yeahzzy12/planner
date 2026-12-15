@@ -9,7 +9,7 @@ export default defineConfig({
     // PWA: 휴대폰 "홈 화면에 추가" 시 앱처럼 전체 화면으로 열린다
     VitePWA({
       registerType: 'autoUpdate', // 새 버전을 배포하면 다음 실행 때 자동으로 바뀐다
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png', 'push-sw.js'],
       manifest: {
         name: '플래너',
         short_name: '플래너',
@@ -33,6 +33,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
+        // 휴대폰 알림 받기·누르기 처리
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

@@ -15,6 +15,7 @@ const GoalsPage = lazy(() => import('./pages/GoalsPage'))
 const CalendarPage = lazy(() => import('./pages/CalendarPage'))
 const DailyPage = lazy(() => import('./pages/DailyPage'))
 const SearchPage = lazy(() => import('./pages/SearchPage'))
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 
 export default function App() {
   const { session, loading } = useAuth()
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="goals" element={<GoalsPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="tags" element={<TagsPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

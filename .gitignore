@@ -23,3 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Supabase 예약 작업 SQL (비밀값 포함)
+*.local.sql
+
+# Supabase CLI 임시 파일
+supabase/.temp/
