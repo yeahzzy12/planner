@@ -4,22 +4,36 @@ import { useTodos } from '../features/todos/useTodos'
 import { useRoutines } from '../features/routines/useRoutines'
 import { usePlanEditors } from '../features/plan/usePlanEditors'
 import PlanItemRow from '../features/plan/PlanItemRow'
+import DayTimeline from '../features/plan/DayTimeline'
+import { hourLabel } from '../lib/timeLayout'
+import Dialog from '../components/Dialog'
 import TagFilter from '../features/tags/TagFilter'
 import { useTags } from '../features/tags/tagsContext'
 import { addDays, formatDate, todayISO } from '../lib/date'
 import { collectItems, compareItems, itemsOnDate, todoItem, type PlanItem } from '../lib/planItems'
 import { matchesTagFilter } from '../lib/tagFilter'
 
-/** 기본으로 보여줄 시간대 (항목이 있으면 그 밖의 시간도 보여준다) */
-const DAY_START = 6
-const DAY_END = 23
-
-function hourLabel(h: number): string {
-  if (h === 0) return '오전 12시'
-  if (h < 12) return `오전 ${h}시`
-  if (h === 12) return '오후 12시'
-  return `오후 ${h - 12}시`
+/** 시간대 표시 범위 (시작 시 ~ 끝 시, 끝 미포함). 범위 밖 항목이 있으면 그만큼 늘어난다. 기기에 저장 */
+interface HourRange {
+  start: number
+  end: number
 }
+const DEFAULT_RANGE: HourRange = { start: 8, end: 21 }
+const RANGE_KEY = 'planner.dailyHours'
+
+function loadRange(): HourRange {
+  try {
+    const v = JSON.parse(localStorage.getItem(RANGE_KEY) ?? 'null') as Partial<HourRange> | null
+    const start = Number(v?.start)
+    const end = Number(v?.end)
+    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= 24 && start < end) return { start, end }
+  } catch {
+    // 기본값
+  }
+  return DEFAULT_RANGE
+}
+
+const endLabel = (h: number) => (h === 24 ? '자정 (오전 12시)' : hourLabel(h))
 
 /** 1분마다 바뀌는 현재 시각 (분 단위) */
 function useNowMinutes(): number {
@@ -43,6 +57,12 @@ export default function DailyPage() {
   const [date, setDate] = useState(today)
   const { filter, setFilter } = useTags()
   const nowMin = useNowMinutes()
+  const [range, setRangeState] = useState<HourRange>(loadRange)
+  const [rangeOpen, setRangeOpen] = useState(false)
+  const setRange = (r: HourRange) => {
+    setRangeState(r)
+    localStorage.setItem(RANGE_KEY, JSON.stringify(r))
+  }
 
   const isToday = date === today
   const loading = todosApi.loading || routinesApi.loading
@@ -70,15 +90,6 @@ export default function DailyPage() {
 
   const allDay = items.filter((i) => !i.start_time || i.start !== i.end)
   const timed = items.filter((i) => i.start_time && i.start === i.end)
-  const byHour = new Map<number, PlanItem[]>()
-  for (const it of timed) {
-    const h = Number(it.start_time!.slice(0, 2))
-    byHour.set(h, [...(byHour.get(h) ?? []), it])
-  }
-  const usedHours = [...byHour.keys()]
-  const firstHour = Math.min(DAY_START, ...usedHours)
-  const lastHour = Math.max(DAY_END, ...usedHours)
-  const hours = Array.from({ length: lastHour - firstHour + 1 }, (_, i) => firstHour + i)
 
   const doneCount = items.filter((i) => i.done).length
   const percent = items.length ? Math.round((doneCount / items.length) * 100) : 0
@@ -151,39 +162,23 @@ export default function DailyPage() {
           </section>
 
           <section className="group">
-            <h2 className="group-title">시간대 <span className="count">{timed.length}</span></h2>
+            <h2 className="group-title">
+              시간대 <span className="count">{timed.length}</span>
+              <button className="link add-inline" onClick={() => setRangeOpen(true)}>
+                {hourLabel(range.start)}~{range.end === 24 ? '자정' : hourLabel(range.end)} · 설정
+              </button>
+            </h2>
             <div className="card timeline">
-              {hours.map((h) => {
-                const list = (byHour.get(h) ?? []).sort(compareItems)
-                const nowHere = isToday && Math.floor(nowMin / 60) === h
-                return (
-                  <div key={h} className={`hour${list.length ? ' has' : ''}${isToday && h < Math.floor(nowMin / 60) ? ' past' : ''}${nowHere ? ' now' : ''}`}>
-                    <button
-                      type="button"
-                      className="hour-label"
-                      onClick={() => editors.newTodo(date, `${String(h).padStart(2, '0')}:00`)}
-                      aria-label={`${hourLabel(h)}에 할일 추가`}
-                    >
-                      {hourLabel(h)}
-                      {nowHere && <span className="now-badge">지금</span>}
-                    </button>
-                    <div className="hour-body">
-                      {list.length > 0 ? (
-                        list.map((it) => row(it))
-                      ) : (
-                        <button
-                          type="button"
-                          className="hour-empty"
-                          onClick={() => editors.newTodo(date, `${String(h).padStart(2, '0')}:00`)}
-                          aria-label={`${hourLabel(h)}에 할일 추가`}
-                        >
-                          <span>+</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
+              <DayTimeline
+                items={timed}
+                startHour={range.start}
+                endHour={range.end}
+                isToday={isToday}
+                nowMin={nowMin}
+                onOpen={editors.openItem}
+                onToggle={editors.toggle}
+                onAdd={(h) => editors.newTodo(date, `${String(h).padStart(2, '0')}:00`)}
+              />
             </div>
           </section>
 
@@ -195,6 +190,38 @@ export default function DailyPage() {
         </>
       )}
 
+      {rangeOpen && (
+        <Dialog title="시간대 표시 범위" onClose={() => setRangeOpen(false)}>
+          <div className="range-form">
+            <label className="field">
+              <span>시작</span>
+              <select
+                value={range.start}
+                onChange={(e) => {
+                  const start = Number(e.target.value)
+                  setRange({ start, end: Math.max(range.end, start + 1) })
+                }}
+              >
+                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span>끝</span>
+              <select value={range.end} onChange={(e) => setRange({ ...range, end: Number(e.target.value) })}>
+                {Array.from({ length: 24 - range.start }, (_, i) => range.start + 1 + i).map((h) => (
+                  <option key={h} value={h}>{endLabel(h)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="hint">이 범위 밖에 일정이 있는 날은 그 시간까지 늘려서 보여줘요. 설정은 이 기기에 저장돼요.</p>
+          <div className="dialog-actions">
+            <button type="button" className="btn" onClick={() => setRange(DEFAULT_RANGE)}>기본값 (오전 8시 ~ 오후 9시)</button>
+            <span className="spacer" />
+            <button type="button" className="btn btn-primary" onClick={() => setRangeOpen(false)}>완료</button>
+          </div>
+        </Dialog>
+      )}
       {editors.dialogs}
     </div>
   )

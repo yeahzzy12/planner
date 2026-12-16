@@ -39,6 +39,7 @@ export default function NotificationsPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
 
   const load = useCallback(async () => {
     const [sup, sub, res] = await Promise.all([
@@ -66,6 +67,7 @@ export default function NotificationsPage() {
       .from('notification_settings')
       .upsert({ ...next, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
     if (error) setError(`저장하지 못했어요: ${dbErrorMessage(error.message)}`)
+    else if (Object.keys(patch).length > 0) setSaved(true)
   }
 
   const turnOn = async () => {
@@ -187,8 +189,9 @@ export default function NotificationsPage() {
             )}
           </section>
 
+          {saved && <p className="saved-notice" role="status">저장됐어요. 다시 설치하거나 알림 받기를 누르지 않아도 다음 알림부터 바로 적용돼요.</p>}
           <p className="hint" style={{ textAlign: 'center' }}>
-            설정은 모든 기기에 같이 적용돼요. 알림은 1분 단위로 확인해서 보내며, 휴대폰 상태에 따라 조금 늦을 수 있어요.
+            설정은 모든 기기에 같이 적용돼요. 서버가 1분마다 설정을 다시 읽어서 알림을 보내며, 휴대폰 상태에 따라 조금 늦을 수 있어요.
           </p>
         </>
       )}

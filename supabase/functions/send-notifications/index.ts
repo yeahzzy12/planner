@@ -199,7 +199,8 @@ async function handle(req: Request): Promise<Response> {
       }
 
       // 2) 아침 요약
-      if (morningDue && (await claim(userId, `morning:${today}`))) {
+      // 시각을 바꾸면 그날도 새 시각에 다시 보낸다 (같은 시각으로는 하루 한 번)
+      if (morningDue && (await claim(userId, `morning:${today}:${st.morning_time.slice(0, 5)}`))) {
         const todayItems = itemsOnDate(items, today).sort(compareItems)
         const overdue = todos.filter((t) => (t.end_date ?? t.start_date) < today).length
         if (todayItems.length > 0 || overdue > 0) {

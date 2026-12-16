@@ -28,17 +28,19 @@ interface ViewPrefs {
   sources: Source[] // 비어 있으면 전체
   showDone: boolean
 }
-const PREFS_KEY = 'planner.calendarView'
+// v2: 기본값을 바꾸면서 이전에 저장된 값은 한 번 초기화
+const PREFS_KEY = 'planner.calendarView.v2'
+const DEFAULT_PREFS: ViewPrefs = { sources: ['todo'], showDone: false }
 
 function loadPrefs(): ViewPrefs {
   try {
     const v = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<ViewPrefs>
     return {
-      sources: Array.isArray(v.sources) ? v.sources.filter((x) => SOURCES.some((o) => o.id === x)) : [],
-      showDone: v.showDone !== false,
+      sources: Array.isArray(v.sources) ? v.sources.filter((x) => SOURCES.some((o) => o.id === x)) : DEFAULT_PREFS.sources,
+      showDone: typeof v.showDone === 'boolean' ? v.showDone : DEFAULT_PREFS.showDone,
     }
   } catch {
-    return { sources: [], showDone: true }
+    return DEFAULT_PREFS
   }
 }
 
