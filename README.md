@@ -20,7 +20,7 @@
 ## 처음 설정
 
 1. [supabase.com](https://supabase.com) 에서 새 프로젝트를 만든다.
-2. 대시보드 **SQL Editor** 에서 `supabase/migrations` 의 SQL 파일을 **번호 순서대로** 실행한다 (`0001_init.sql` → `0002_repeat_rules.sql` → `0003_grants.sql` → `0004_notifications.sql` → `0005_service_role_grants.sql`). 요청이 모두 403 이면 `0003_grants.sql` 을 안 돌린 것이다.
+2. 대시보드 **SQL Editor** 에서 `supabase/migrations` 의 SQL 파일을 **번호 순서대로** 실행한다 (`0001_init.sql` → `0002_repeat_rules.sql` → `0003_grants.sql` → `0004_notifications.sql` → `0005_service_role_grants.sql` → `0006_calendar_feed.sql`). 요청이 모두 403 이면 `0003_grants.sql` 을 안 돌린 것이다.
 3. `.env.example` 을 복사해 `.env` 를 만들고 두 값을 넣는다.
    - **Project URL** (`https://xxxx.supabase.co` 까지만): 프로젝트 화면 상단 **Connect** 버튼, 또는 **Project Settings → Data API**
    - **Publishable key** (`sb_publishable_…`): **Project Settings → API Keys**
@@ -104,3 +104,14 @@ npm run dev
 - Supabase (DB · 로그인)
 - FullCalendar **v6** (월간 달력) — v7 은 구조가 바뀌어 v6 으로 고정 (`~6.1.22`)
 - react-day-picker (습관 월간 기록), date-fns (날짜 계산)
+
+## 아이폰 위젯으로 할일 보기 (한 달 보기)
+
+1. SQL Editor 에서 `supabase/migrations/0006_calendar_feed.sql` 실행
+2. 서버 함수 배포: `npx supabase functions deploy calendar-feed --no-verify-jwt --use-api --project-ref <프로젝트 ref>`
+3. 앱 **알림** 화면 아래 "아이폰 위젯으로 할일 보기"에서 위젯 주소를 만든다
+4. 한 달 보기: 무료 앱 **Scriptable** 설치 → "Scriptable 스크립트 복사" → Scriptable 에 새 스크립트로 붙여넣기(이름: 플래너 달력) → 홈 화면에 Scriptable **큰** 위젯 추가 → 위젯 편집에서 Script 선택
+   (스크립트 원본: `src/features/plan/scriptable/plannerMonthWidget.js`, 서버 함수의 `&format=json` 을 읽어 달력을 그린다)
+5. 또는 **아이폰 캘린더에 추가**로 기본 캘린더(.ics 구독)에 넣기
+
+완료하지 않은 할일만 나오고, 위젯은 아이폰이 정한 간격으로 새로 그려져 반영이 조금 늦을 수 있다. 주소·스크립트에는 토큰이 들어 있으니 남에게 보내지 말 것(앱에서 바꾸거나 끌 수 있다).

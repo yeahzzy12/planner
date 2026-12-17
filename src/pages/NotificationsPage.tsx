@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Icon from '../components/Icon'
+import CalendarFeedCard from '../features/plan/CalendarFeedCard'
 import { db, dbErrorMessage } from '../lib/supabase'
 import {
   currentSubscription,
@@ -193,6 +194,8 @@ export default function NotificationsPage() {
           <p className="hint" style={{ textAlign: 'center' }}>
             설정은 모든 기기에 같이 적용돼요. 서버가 1분마다 설정을 다시 읽어서 알림을 보내며, 휴대폰 상태에 따라 조금 늦을 수 있어요.
           </p>
+
+          <CalendarFeedCard />
         </>
       )}
     </div>

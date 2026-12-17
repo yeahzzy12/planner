@@ -11,6 +11,9 @@ const anonKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.en
 export const isSupabaseConfigured = Boolean(url && anonKey)
 
 /** 환경 변수가 없으면 null — 앱은 설정 안내 화면을 보여준다. */
+/** https://xxxx.supabase.co (끝 / 없음) */
+export const supabaseUrl = url ?? ''
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(url!, anonKey!)
   : null

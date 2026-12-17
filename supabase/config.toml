@@ -4,3 +4,7 @@ project_id = "planner"
 [functions.send-notifications]
 # 예약 작업(cron)이 x-cron-secret 헤더로 부르므로 로그인 토큰 검사는 끈다
 verify_jwt = false
+
+[functions.calendar-feed]
+# 아이폰 캘린더가 로그인 없이 구독 주소(토큰 포함)로 부르므로 로그인 토큰 검사는 끈다
+verify_jwt = false

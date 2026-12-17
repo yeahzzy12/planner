@@ -609,3 +609,8 @@ mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; 
 .source-dot { width: 8px; height: 8px; border-radius: 3px; flex: none; }
 .source-dot.src-todo, .source-dot.src-habit, .source-dot.src-goal { background: currentColor; }
 .saved-notice { font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; text-align: center; }
+.feed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.feed-actions a.btn { text-decoration: none; }
+.feed-steps { margin: 0; padding-left: 30px; display: flex; flex-direction: column; gap: 6px; }
+.feed-option { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.feed-option .btn { align-self: flex-start; }
