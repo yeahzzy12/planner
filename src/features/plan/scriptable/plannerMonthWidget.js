@@ -141,6 +141,8 @@ function draw(data, stale, size) {
   const barGap = 1.5
   const maxLanes = Math.max(0, Math.floor((rowH - numH - 2) / (barH + barGap)))
   const items = (data && data.items) || []
+  // 국가공휴일: 날짜 숫자와 이름을 빨갛게 (네모 없이)
+  const holidays = new Map(((data && data.holidays) || []).map((h) => [h.date, h.name]))
 
   for (let w = 0; w < weeks; w++) {
     const y = gridTop + w * rowH
@@ -165,7 +167,7 @@ function draw(data, stale, size) {
         ctx.setFillColor(C.today)
         ctx.fillEllipse(new Rect(cx - r, cy - r, r * 2, r * 2))
       }
-      const color = isToday ? Color.white() : !inMonth ? C.dim : i === 0 ? C.sun : C.text
+      const color = isToday ? Color.white() : !inMonth ? C.dim : i === 0 || holidays.has(iso(d)) ? C.sun : C.text
       text(ctx, String(d.getDate()), new Rect(x, y + 2.5, colW, numH), isToday ? Font.boldSystemFont(10.5) : Font.mediumSystemFont(10.5), color, 'center')
     }
 
@@ -178,20 +180,34 @@ function draw(data, stale, size) {
         return { it, s, e }
       })
       .sort((a, b) => a.s - b.s || b.e - b.s - (a.e - a.s) || (a.it.start_time || '').localeCompare(b.it.start_time || ''))
+    // 공휴일은 그 날 맨 위 줄에 먼저 자리를 잡는다
+    const holidaySegs = []
+    for (let i = 0; i < 7; i++) {
+      const name = holidays.get(iso(addDays(ws, i)))
+      if (name) holidaySegs.push({ it: { title: name }, s: i, e: i, holiday: true })
+    }
 
-    const laneEnd = []
+    // 줄마다 그 날이 차 있는지 — 비어 있는 가장 위 줄에 넣는다
+    const used = []
     const hidden = [0, 0, 0, 0, 0, 0, 0]
-    for (const seg of segs) {
-      let lane = laneEnd.findIndex((end) => end < seg.s)
-      if (lane === -1) lane = laneEnd.length
+    for (const seg of [...holidaySegs, ...segs]) {
+      let lane = 0
+      while (used[lane] && used[lane].slice(seg.s, seg.e + 1).some(Boolean)) lane++
       if (lane >= maxLanes) {
         for (let i = seg.s; i <= seg.e; i++) hidden[i]++
         continue
       }
-      laneEnd[lane] = seg.e
+      used[lane] = used[lane] || [false, false, false, false, false, false, false]
+      for (let i = seg.s; i <= seg.e; i++) used[lane][i] = true
       const bx = padX + seg.s * colW + 1
       const bw = (seg.e - seg.s + 1) * colW - 2
       const by = y + numH + 3 + lane * (barH + barGap)
+      if (seg.holiday) {
+        const fs = barH <= 11 ? 8 : 9
+        const inMonth = addDays(ws, seg.s).getMonth() === today.getMonth()
+        text(ctx, fitText(seg.it.title, bw, fs), new Rect(bx, by + (barH - fs * 1.2) / 2, bw, barH), Font.semiboldSystemFont(fs), inMonth ? C.sun : C.dim, 'center')
+        continue
+      }
       const col = seg.it.color || '#9B9BA0'
       roundRect(ctx, new Rect(bx, by, bw, barH), 3, hexColor(col, 0.92))
       const fs = barH <= 11 ? 8.5 : 9.5

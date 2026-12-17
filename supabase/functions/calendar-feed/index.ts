@@ -11,6 +11,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { addDays } from '../_shared/plan/date.ts'
+import { holidaysInRange } from '../_shared/plan/holidays.ts'
 
 /** 이만큼 지난 할일까지만 (밀린 할일이 너무 많이 쌓이지 않게) */
 const PAST_DAYS = 60
@@ -185,7 +186,8 @@ async function handle(req: Request): Promise<Response> {
         color: (first && colorOf.get(first.tag_id)) || NO_TAG_COLOR,
       }
     })
-    return new Response(JSON.stringify({ today, items }), {
+    const holidays = holidaysInRange(addDays(today, -PAST_DAYS), addDays(today, FUTURE_DAYS))
+    return new Response(JSON.stringify({ today, items, holidays }), {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache, no-store' },
     })
   }
