@@ -14,6 +14,7 @@ import { addDays, toISO, todayISO } from '../lib/date'
 import { collectItems, itemsOnDate, type PlanItem } from '../lib/planItems'
 import { matchesTagFilter } from '../lib/tagFilter'
 import { NO_TAG_COLOR } from '../lib/types'
+import { textOn } from '../lib/colors'
 import { useMediaQuery } from '../lib/useMediaQuery'
 
 type Source = PlanItem['source']
@@ -191,10 +192,10 @@ function renderEvent(arg: EventContentArg) {
   return (
     <div
       className={`cal-ev${it.done ? ' done' : ''}${it.missed ? ' missed' : ''}`}
-      style={{ '--ev-color': color } as CSSProperties}
+      style={{ '--ev-color': color, '--ev-text': textOn(color) } as CSSProperties}
       title={it.title}
     >
-      {it.title}
+      <span className="cal-ev-t">{it.title}</span>
     </div>
   )
 }

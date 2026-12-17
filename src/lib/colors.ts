@@ -14,3 +14,11 @@ export function isHexColor(v: string): boolean {
 export function chipStyle(color: string): CSSProperties {
   return { background: `${color}1f`, color: 'var(--text)' }
 }
+
+/** 배경색 위에 읽기 좋은 글자색 (밝은 배경 → 검정, 어두운 배경 → 흰색) */
+export function textOn(color: string): string {
+  if (!isHexColor(color)) return '#fff'
+  const n = parseInt(color.slice(1), 16)
+  const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)
+  return lum > 160 ? '#1c1c1e' : '#fff'
+}
