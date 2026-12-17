@@ -15,6 +15,7 @@ import { collectItems, itemsOnDate, type PlanItem } from '../lib/planItems'
 import { matchesTagFilter } from '../lib/tagFilter'
 import { NO_TAG_COLOR } from '../lib/types'
 import { textOn } from '../lib/colors'
+import { holidayName, holidaysInRange } from '../lib/holidays'
 import { useMediaQuery } from '../lib/useMediaQuery'
 
 type Source = PlanItem['source']
@@ -86,11 +87,28 @@ export default function CalendarPage() {
           start: allDay ? it.start : `${it.start}T${it.start_time}`,
           end: allDay ? addDays(it.end, 1) : undefined, // 종일 일정의 끝은 다음 날 0시(미포함)
           allDay,
-          extendedProps: { item: it, color },
+          extendedProps: { item: it, color, holiday: 0 },
         }
       }),
     [items, tagById],
   )
+  // 국가공휴일: 필터와 상관없이 항상, 칸 맨 위에 빨간 글씨로 (편집 불가)
+  const holidayEvents = useMemo<EventInput[]>(
+    () =>
+      range
+        ? holidaysInRange(range.from, range.to).map((h) => ({
+            id: `holiday:${h.date}`,
+            title: h.name,
+            start: h.date,
+            allDay: true,
+            editable: false,
+            classNames: ['fc-holiday'],
+            extendedProps: { holiday: 1 },
+          }))
+        : [],
+    [range],
+  )
+  const allEvents = useMemo(() => [...holidayEvents, ...events], [holidayEvents, events])
 
   function onDatesSet(arg: DatesSetArg) {
     const from = toISO(arg.start)
@@ -156,16 +174,18 @@ export default function CalendarPage() {
           }}
           eventDisplay="block"
           displayEventTime={false}
-          eventOrder="start,-duration,allDay,title"
-          events={events}
+          eventOrder="-holiday,start,-duration,allDay,title"
+          events={allEvents}
           eventContent={renderEvent}
           eventClick={(arg) => {
             arg.jsEvent.preventDefault()
+            if (arg.event.extendedProps.holiday) return // 공휴일은 편집하지 않는다
             editors.openItem(arg.event.extendedProps.item as PlanItem)
           }}
           dateClick={(arg) => setDayOpen(arg.dateStr)}
           datesSet={onDatesSet}
           dayCellContent={(arg) => arg.dayNumberText.replace('일', '')}
+          dayCellClassNames={(arg) => (holidayName(toISO(arg.date)) ? ['is-holiday'] : [])}
         />
       </div>
 
@@ -187,6 +207,7 @@ export default function CalendarPage() {
 }
 
 function renderEvent(arg: EventContentArg) {
+  if (arg.event.extendedProps.holiday) return <div className="cal-holiday" title={arg.event.title}>{arg.event.title}</div>
   const it = arg.event.extendedProps.item as PlanItem
   const color = arg.event.extendedProps.color as string
   return (

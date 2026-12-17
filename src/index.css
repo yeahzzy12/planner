@@ -474,12 +474,19 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; background
 .calendar-wrap .fc .fc-daygrid-event:hover .cal-ev { filter: brightness(0.94); }
 .cal-ev.done { text-decoration: line-through; color: var(--text-3); background: var(--surface-2); }
 .cal-ev.missed { opacity: 0.45; }
+/* 국가공휴일: 네모 없이 빨간 글씨, 날짜 숫자도 빨갛게 */
+.calendar-wrap .fc .fc-daygrid-event.fc-holiday { cursor: default; }
+.calendar-wrap .fc .fc-daygrid-event.fc-holiday:hover { background: transparent; }
+.cal-holiday { overflow: hidden; white-space: nowrap; padding: 0 5px; font-size: 11px; font-weight: 600; line-height: 1.5; color: #d93a3a; }
+.calendar-wrap .fc .is-holiday .fc-daygrid-day-number { color: #d93a3a; }
+.calendar-wrap .fc .fc-day-today.is-holiday .fc-daygrid-day-number { color: #fff; }
 @media (max-width: 767px) {
   .calendar-wrap { padding: 10px 0 4px; border-radius: 0; margin: 0 -16px; box-shadow: none; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   .calendar-wrap .fc .fc-toolbar { padding: 0 12px; }
   .calendar-wrap .fc .fc-daygrid-day-frame { min-height: 74px; }
   .calendar-wrap .fc .fc-daygrid-event { margin: 1px 1.5px 0; }
   .cal-ev { font-size: 10.5px; padding: 0 3px; letter-spacing: -0.3px; border-radius: 3px; }
+  .cal-holiday { font-size: 10px; padding: 0 3px; letter-spacing: -0.3px; text-align: center; }
   .calendar-wrap .fc-theme-standard .fc-scrollgrid { border-left: 0; border-right: 0; border-radius: 0; }
 }
 
