@@ -269,6 +269,11 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; background
 .item-tags .tag-chip { height: 22px; font-size: 12px; padding: 0 8px; }
 .item-row.done .item-title { text-decoration: line-through; color: var(--text-3); }
 .item-row.done .item-meta { color: var(--text-3); }
+/* 국가공휴일 줄 (데일리 종일): 누를 수 없음 */
+.holiday-row .item-body { cursor: default; }
+.holiday-row .item-title { color: #d93a3a; }
+.holiday-mark { flex: none; width: 22px; height: 22px; margin: 13px 6px 0 0; display: grid; place-items: center; }
+.holiday-mark::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #d93a3a; }
 
 /* =========================================================
    편집 화면
@@ -506,6 +511,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; background
 .daily-date { display: flex; align-items: center; gap: 4px; }
 .daily-date h1 { font-size: 22px; letter-spacing: -0.3px; white-space: nowrap; }
 .daily-date .icon-btn { font-size: 24px; }
+.daily-date h1.is-holiday { color: #d93a3a; }
 .daily-kicker { font-size: 12px; font-weight: 700; color: var(--accent); }
 .date-jump { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--text-2); cursor: pointer; }
 .date-jump:hover { background: var(--surface-2); }

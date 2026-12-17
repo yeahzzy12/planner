@@ -12,6 +12,7 @@ import { useTags } from '../features/tags/tagsContext'
 import { addDays, formatDate, todayISO } from '../lib/date'
 import { collectItems, compareItems, itemsOnDate, todoItem, type PlanItem } from '../lib/planItems'
 import { matchesTagFilter } from '../lib/tagFilter'
+import { holidayName } from '../lib/holidays'
 
 /** 시간대 표시 범위 (시작 시 ~ 끝 시, 끝 미포함). 범위 밖 항목이 있으면 그만큼 늘어난다. 기기에 저장 */
 interface HourRange {
@@ -104,6 +105,8 @@ export default function DailyPage() {
     />
   )
 
+  const holiday = holidayName(date)
+
   return (
     <div className="page daily">
       <header className="daily-head">
@@ -111,7 +114,7 @@ export default function DailyPage() {
           <button className="icon-btn" aria-label="전날" onClick={() => setDate((d) => addDays(d, -1))}>‹</button>
           <div>
             <p className="daily-kicker">{isToday ? '오늘' : date < today ? '지난 날' : '다가올 날'}</p>
-            <h1>{formatDate(date)}</h1>
+            <h1 className={holiday ? 'is-holiday' : undefined}>{formatDate(date)}</h1>
           </div>
           <button className="icon-btn" aria-label="다음 날" onClick={() => setDate((d) => addDays(d, 1))}>›</button>
           {!isToday && <button className="btn btn-sm" onClick={() => setDate(today)}>오늘</button>}
@@ -151,13 +154,25 @@ export default function DailyPage() {
 
           <section className="group">
             <h2 className="group-title">
-              종일 <span className="count">{allDay.length}</span>
+              종일 <span className="count">{allDay.length + (holiday ? 1 : 0)}</span>
               <button className="link add-inline" onClick={() => editors.newTodo(date)}>+ 추가</button>
             </h2>
-            {allDay.length === 0 ? (
+            {allDay.length === 0 && !holiday ? (
               <p className="group-empty">종일 일정이 없어요.</p>
             ) : (
-              <div className="card item-list">{allDay.map((it) => row(it, true))}</div>
+              <div className="card item-list">
+                {holiday && (
+                  // 국가공휴일: 맨 위, 체크·수정·삭제 없음
+                  <div className="item-row holiday-row">
+                    <span className="holiday-mark" aria-hidden="true" />
+                    <div className="item-body">
+                      <span className="item-title">{holiday}</span>
+                      <span className="item-meta">공휴일</span>
+                    </div>
+                  </div>
+                )}
+                {allDay.map((it) => row(it, true))}
+              </div>
             )}
           </section>
 
